@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kimberly - Activity 8 Monitoring System</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<header class="header">
+  <div>
+    <h1>Kimberly Monitoring System</h1>
+    <p>DHT11 Temperature, Humidity, PIR Motion Detection and Email Alerts</p>
+  </div>
+  <a href="wifi.html" class="wifi-link">WiFi Information</a>
+</header>
+
+<main class="container">
+  <div class="dashboard-layout">
+    <div class="main-content">
+
+      <section class="status-panel">
+        <h2>Live Sensor Monitoring</h2>
+        <p id="connectionStatus">Connecting to Firebase...</p>
+      </section>
+
+      <section class="panel motion-panel">
+        <h2>PIR Motion Detection</h2>
+        <div class="motion-display">
+          <span class="motion-icon">🚶</span>
+          <span id="motionStatus" class="motion-status motion-inactive">NO MOTION</span>
+        </div>
+        <p class="motion-description">
+          Both LEDs automatically turn ON when motion is detected.
+          They return to their manual settings when motion stops.
+        </p>
+      </section>
+
+      <section class="sensor-grid">
+        <div class="sensor-card temperature">
+          <h3>Temperature</h3>
+          <div class="reading">
+            <span id="temperature">--</span><span class="unit"> °C</span>
+          </div>
+          <p>Current Temperature</p>
+        </div>
+        <div class="sensor-card humidity">
+          <h3>Humidity</h3>
+          <div class="reading">
+            <span id="humidity">--</span><span class="unit"> %</span>
+          </div>
+          <p>Current Humidity</p>
+        </div>
+      </section>
+
+      <!-- ACTIVITY 8 EMAIL ALERT SETTINGS -->
+      <section class="panel email-panel">
+        <h2>Email Notification Settings</h2>
+        <p class="settings-description">
+          Configure the alert limits and the email address that will receive notifications.
+        </p>
+
+        <div class="master-toggle setting-row">
+          <div>
+            <strong>Allow email alerts from the ESP</strong>
+            <p>Master switch for all ESP32 email notifications.</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="emailEnabled">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="threshold-section">
+          <h3>Temperature Thresholds</h3>
+          <div class="threshold-grid">
+            <div class="field">
+              <label for="temperatureLow">Temperature Low (°C)</label>
+              <input type="number" id="temperatureLow" step="0.1" value="20">
+            </div>
+            <div class="field">
+              <label for="temperatureHigh">Temperature High (°C)</label>
+              <input type="number" id="temperatureHigh" step="0.1" value="35">
+            </div>
+          </div>
+        </div>
+
+        <div class="threshold-section">
+          <h3>Humidity Thresholds</h3>
+          <div class="threshold-grid">
+            <div class="field">
+              <label for="humidityLow">Humidity Low (%)</label>
+              <input type="number" id="humidityLow" min="0" max="100" step="0.1" value="30">
+            </div>
+            <div class="field">
+              <label for="humidityHigh">Humidity High (%)</label>
+              <input type="number" id="humidityHigh" min="0" max="100" step="0.1" value="80">
+            </div>
+          </div>
+        </div>
+
+        <div class="setting-row motion-email-row">
+          <div>
+            <strong>Send an alert when motion is detected</strong>
+            <p>Send one email when the PIR changes from no motion to motion.</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="motionAlertEnabled" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="field recipient-field">
+          <label for="recipientEmail">Recipient Email Address</label>
+          <input type="email" id="recipientEmail" placeholder="Enter recipient email address">
+        </div>
+
+        <button id="saveEmailSettings" class="save-button" onclick="saveEmailSettings()">
+          Save Email Settings
+        </button>
+        <p id="emailSettingsStatus" class="settings-status">
+          Waiting for Firebase settings...
+        </p>
+
+        <div class="control-note">
+          <strong>Alert behavior:</strong>
+          Temperature and humidity alerts are sent when readings enter a low or high alert range.
+          The alert is re-armed after the reading returns inside its normal range.
+          Motion alerts are sent on a new motion-detection event.
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Temperature and Humidity Graph</h2>
+        <label for="graphDate">Select Date:</label>
+        <input type="date" id="graphDate">
+        <canvas id="sensorChart"></canvas>
+      </section>
+
+      <section class="panel">
+        <h2>Sensor History</h2>
+        <label for="historyDate">Select Date:</label>
+        <input type="date" id="historyDate">
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Temperature (°C)</th>
+                <th>Humidity (%)</th>
+              </tr>
+            </thead>
+            <tbody id="historyTable">
+              <tr><td colspan="3">Loading records...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <aside class="sidebar">
+      <section class="panel led-section">
+        <h2>LED Control</h2>
+        <p class="led-description">
+          Control each LED independently using the website.
+        </p>
+
+        <div class="led-grid">
+          <div class="led-card">
+            <div class="led-icon">💡</div>
+            <h3>LED 1</h3>
+            <p>GPIO 25</p>
+            <span id="led1Status" class="led-status off">OFF</span>
+            <p id="led1Manual" class="manual-status">Manual Setting: OFF</p>
+            <button id="led1Button" onclick="toggleLed(1)">Turn Manual ON</button>
+          </div>
+
+          <div class="led-card">
+            <div class="led-icon">💡</div>
+            <h3>LED 2</h3>
+            <p>GPIO 26</p>
+            <span id="led2Status" class="led-status off">OFF</span>
+            <p id="led2Manual" class="manual-status">Manual Setting: OFF</p>
+            <button id="led2Button" onclick="toggleLed(2)">Turn Manual ON</button>
+          </div>
+        </div>
+
+        <p id="ledMessage"></p>
+        <div class="control-note">
+          <strong>Automatic Mode:</strong>
+          When the PIR detects motion, both LEDs turn ON. When there is no motion,
+          each LED follows its own manual setting.
+        </div>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<footer>
+  <p>Kimberly Monitoring System | ESP32 Activity 8</p>
+</footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
